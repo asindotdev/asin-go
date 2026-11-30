@@ -145,6 +145,28 @@ func TestWaitLocationDependsOnTheEndpoint(t *testing.T) {
 	}
 }
 
+func TestClearTargetPrice(t *testing.T) {
+	client, calls := newTestClient(t, okJSON)
+	ctx := context.Background()
+	if _, err := client.ClearTargetPrice(ctx, "p1"); err != nil {
+		t.Fatal(err)
+	}
+	call := (*calls)[0]
+	if call.request.Method != "PATCH" || call.request.URL.Path != "/api/v1/products/p1" || string(call.body) != `{"target_price":null}` {
+		t.Fatalf("unexpected %s %s %s", call.request.Method, call.request.URL.Path, call.body)
+	}
+	if _, err := client.UpdateProduct(ctx, &UpdateProductParams{ID: "p1", Paused: Bool(true)}); err != nil {
+		t.Fatal(err)
+	}
+	if string((*calls)[1].body) != `{"paused":true}` {
+		t.Fatalf("UpdateProduct should omit unset fields, sent %s", (*calls)[1].body)
+	}
+	var serializationError *SerializationError
+	if _, err := client.ClearTargetPrice(ctx, ""); !errors.As(err, &serializationError) || len(*calls) != 2 {
+		t.Fatalf("an empty id should be rejected, got %v", err)
+	}
+}
+
 func TestPatchAndDelete(t *testing.T) {
 	client, calls := newTestClient(t, okJSON)
 	ctx := context.Background()
@@ -295,7 +317,7 @@ func TestTimeout(t *testing.T) {
 }
 
 func TestRetries(t *testing.T) {
-	statuses := []int{503, 429, 200}
+	statuses := []int{503, 502, 200}
 	var calls int
 	client, err := NewClient("k", &ClientOptions{RetryDelay: time.Millisecond, HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		calls++
@@ -305,7 +327,7 @@ func TestRetries(t *testing.T) {
 		status := statuses[0]
 		statuses = statuses[1:]
 		response := jsonResponse(status, `{}`)
-		if status == 429 {
+		if status == 502 {
 			response.Header.Set("Retry-After", "0")
 		}
 		return response, nil
@@ -333,6 +355,9 @@ func TestRetryLimitsAndClientErrors(t *testing.T) {
 	}
 	if calls, _ := newClient(402); calls != 1 {
 		t.Fatalf("402 should not be retried, got %d calls", calls)
+	}
+	if calls, _ := newClient(429); calls != 1 {
+		t.Fatalf("429 should not be retried, got %d calls", calls)
 	}
 	if calls, _ := newClient(500, WithMaxRetries(0)); calls != 1 {
 		t.Fatalf("WithMaxRetries(0) should disable retries, got %d calls", calls)
@@ -371,7 +396,12 @@ func TestNestedErrorMessage(t *testing.T) {
 	})
 	_, err := client.Request(context.Background(), "GET", "/account", nil)
 	var apiError *APIError
-	if !errors.As(err, &apiError) || apiError.Message != "No credits left" {
+	if !errors.As(err, &apiError) || apiError.Message != "No credits left" || apiError.Code != "insufficient_credits" {
+		t.Fatalf("unexpected error %v", err)
+	}
+	client, _ = newTestClient(t, func(*http.Request) *http.Response { return jsonResponse(400, `{"error":"Bad request"}`) })
+	_, err = client.Request(context.Background(), "GET", "/account", nil)
+	if !errors.As(err, &apiError) || apiError.Message != "Bad request" || apiError.Code != "" {
 		t.Fatalf("unexpected error %v", err)
 	}
 }

@@ -99,6 +99,11 @@ func wireString(name string, value any) (string, error) {
 	return string(encoded), nil
 }
 
+// jsonNull is sent as an explicit JSON null. Nil parameters are dropped; only ClearTargetPrice uses it.
+type jsonNull struct{}
+
+func (jsonNull) MarshalJSON() ([]byte, error) { return []byte("null"), nil }
+
 func isEmpty(value any) bool {
 	if value == nil {
 		return true

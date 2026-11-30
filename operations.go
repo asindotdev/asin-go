@@ -25,7 +25,7 @@ func (c *Client) FetchOffers(ctx context.Context, params *FetchOffersParams, opt
 	return c.call(ctx, endpoints["fetch_offers"], params.params(), options)
 }
 
-// GetAccount — Plan and remaining credits. Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month.
+// GetAccount — Plan and remaining credits. Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each alert email costs, the days of history you can read and, on the free plan, the API and MCP requests…
 //
 // GET /account
 func (c *Client) GetAccount(ctx context.Context, options ...RequestOption) (*Response, error) {
@@ -74,11 +74,23 @@ func (c *Client) TrackProduct(ctx context.Context, params *TrackProductParams, o
 	return c.call(ctx, endpoints["track_product"], params.params(), options)
 }
 
-// UpdateProduct — Change alerts and checks. Target price, drop alerts, check interval, or pause. Send only what changes.
+// UpdateProduct — Change alerts and checks. Target price, drop alerts, check interval, or pause. Send only what changes. On the free plan, alerts (price drop, back in stock, target price) email for the first 5 products added among the active ones with an alert set; the others stay t…
 //
 // PATCH /products/{id}
 func (c *Client) UpdateProduct(ctx context.Context, params *UpdateProductParams, options ...RequestOption) (*Response, error) {
 	return c.call(ctx, endpoints["update_product"], params.params(), options)
+}
+
+// ClearTargetPrice — Remove the target price of a product. UpdateProduct never sends null, so it cannot do this.
+//
+// PATCH /products/{id} with the body {"target_price": null}
+func (c *Client) ClearTargetPrice(ctx context.Context, id string, options ...RequestOption) (*Response, error) {
+	values := make([]param, 0, 2)
+	if id != "" {
+		values = append(values, param{"id", id})
+	}
+	values = append(values, param{"target_price", jsonNull{}})
+	return c.call(ctx, endpoints["update_product"], values, options)
 }
 
 // endpoints lists every documented operation by its snake_case name.

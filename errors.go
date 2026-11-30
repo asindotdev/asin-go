@@ -35,7 +35,10 @@ func (e *TransportError) Unwrap() error { return e.Err }
 type APIError struct {
 	StatusCode int
 	// Message is the "error" (or "message") field of the JSON body, when present.
-	Message  string
+	Message string
+	// Code is the API's error code (the "code" of {"error": {"code", "message"}}), such as
+	// "insufficient_credits" or "product_limit"; empty when the body has none.
+	Code     string
 	Response *Response
 }
 

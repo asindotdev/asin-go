@@ -28,7 +28,7 @@ const (
 	APIKeyEnvironmentVariable = "ASIN_API_KEY"
 	// DefaultConcurrency is the number of tasks Batch runs at the same time.
 	DefaultConcurrency = 10
-	// MaxRetries is the default number of retries after a network error or a 408, 429, 500, 502, 503 or 504.
+	// MaxRetries is the default number of retries after a network error or a 408, 500, 502, 503 or 504.
 	MaxRetries = 3
 	// RetryBackoffFactor multiplies the delay before each new retry (a Retry-After header wins).
 	RetryBackoffFactor = 1.5
@@ -342,7 +342,7 @@ func (c *Client) checkSuccess(result *Response, expectJSON bool) (*Response, err
 	return result, nil
 }
 
-var retryableStatuses = map[int]bool{408: true, 429: true, 500: true, 502: true, 503: true, 504: true}
+var retryableStatuses = map[int]bool{408: true, 500: true, 502: true, 503: true, 504: true}
 
 func isRetryable(response *Response) bool {
 	return retryableStatuses[response.StatusCode]
@@ -372,6 +372,9 @@ func newAPIError(response *Response) *APIError {
 		if nested, ok := object["error"].(map[string]any); ok {
 			if value, ok := nested["message"].(string); ok {
 				apiError.Message = value
+			}
+			if value, ok := nested["code"].(string); ok {
+				apiError.Code = value
 			}
 		}
 		for _, key := range []string{"error", "message", "error_message", "detail"} {
