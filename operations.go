@@ -32,7 +32,7 @@ func (c *Client) GetAccount(ctx context.Context, options ...RequestOption) (*Res
 	return c.call(ctx, endpoints["get_account"], nil, options)
 }
 
-// GetAsinHistory — Price history of any ASIN. Every price Asin read for an ASIN on a marketplace over the period, whoever tracks it, oldest first, with the lowest, highest and average of those prices. A history of more than 5000 points is thinned evenly, keeping its first and last poi…
+// GetAsinHistory — Price history of any ASIN. Every price Asin read for an ASIN on a marketplace over the period, whoever tracks it, oldest first, with the lowest, highest and average of those prices. A price the store gave in another currency than the marketplace's isn't part of it.…
 //
 // GET /history
 func (c *Client) GetAsinHistory(ctx context.Context, params *GetAsinHistoryParams, options ...RequestOption) (*Response, error) {
