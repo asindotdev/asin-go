@@ -255,7 +255,7 @@ type UpdateProductParams struct {
 	IntervalMinutes *int64 `json:"interval_minutes" api:"interval_minutes"`
 	// Email when the price drops or the product is back in stock (on the free plan, for the first 5 products with an alert)
 	AlertOnDrop *bool `json:"alert_on_drop" api:"alert_on_drop"`
-	// Stop checking (and charging) for now; false resumes
+	// Stop checking (and charging) for now; false resumes, unless our team paused it (paused_by_team)
 	Paused *bool `json:"paused" api:"paused"`
 }
 
